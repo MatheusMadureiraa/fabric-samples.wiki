@@ -98,6 +98,30 @@ python3 -I merkle-validation/crosscheck.py
 
 > O esquema ingênuo é o que um MVP costuma ter; é possível que o `merkle.js` do projeto já esteja correto. **Só o harness, rodado sobre o código real, responde.**
 
+### 5.1 Resultado sobre o código real (`evidence-cc/merkle.js`)
+
+Execução do harness sobre o MVP versionado em `evidence-cc/` (branch `dev`, commit `92de13a`), em 14/12/2026.
+
+| Execução | Ambiente | FAIL | WARN | `average_us` |
+|---|---|---|---|---|
+| Reprodução independente | Notebook do autor (WSL Ubuntu, Node) | 3 | 1 | 63,176 |
+| Execução de controle | Ambiente na nuvem (Node 22) | 3 | 1 | 78,44 |
+
+![Saída do harness no notebook do autor](images/merkle-harness-reproducao-2026-12-14.png)
+
+**Falha encontrada (3 FAIL, mesma causa):** em níveis com número ímpar de nós, o último nó é **duplicado**. Por isso, lotes de tamanho ímpar têm a mesma raiz que o lote com o último evento repetido:
+
+    root([a,b,c]) = root([a,b,c,c]) = 5419c86c…3ed7f8
+    prova do índice 3 (evento "fantasma") contra a raiz do lote de 3 → valid: true
+
+O mesmo vale para n = 5 e n = 7. É uma segunda pré-imagem estrutural, da mesma classe da CVE-2012-2459 (Bitcoin).
+
+**Impacto:** a raiz ancorada não compromete de forma única o conjunto de eventos do lote. Um verificador pode aceitar como "provado" um evento duplicado que nunca foi registrado duas vezes. O `count` ancorado só mitiga isso se o verificador checar `índice < count`, e a prova atual não vincula o índice. As medições de latência e de throughput da semana 1-2 **não são afetadas**, porque o custo de hashing é equivalente. O que fica afetado é a alegação de integridade do lote.
+
+**WARN:** a ordem das chaves do JSON altera a raiz, porque falta canonicalização (JCS). Isso será tratado junto com o congelamento do esquema do evento.
+
+**Correção prevista:** promover o nó ímpar sem duplicá-lo (estilo RFC 6962), com um teste de regressão `[a,b,c] ≠ [a,b,c,c]`, e rodar o harness de novo.
+
 ## 6. Plano de ação
 1. Commitar `evidence-cc/` (chaincode + `merkle.js` + README) — resolve também RNF07.
 2. Rodar o harness; corrigir qualquer **FAIL**; decidir sobre os **WARN** (C1/C2 recomendados).
