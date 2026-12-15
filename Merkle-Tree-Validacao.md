@@ -1,7 +1,6 @@
 # Merkle Tree – Validação
 
-Commit avaliado: `ba37499` — *add: Merkle tree implemented MVP* (18/11/2026).
-
+Commits avaliados: ba37499 (MVP), 92de13a (versionado), d45e2d0 (correção C3)
 ## 1. Veredito
 
 | Pergunta | Resposta |
