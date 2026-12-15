@@ -100,7 +100,7 @@ python3 -I merkle-validation/crosscheck.py
 
 ### 5.1 Resultado sobre o código real (`evidence-cc/merkle.js`)
 
-Execução do harness sobre o MVP versionado em `evidence-cc/` (branch `dev`, commit `92de13a`), em 14/12/2026.
+Execução do harness sobre o MVP versionado em `evidence-cc/` (branch `dev`, commit `92de13a`).
 
 | Execução | Ambiente | FAIL | WARN | `average_us` |
 |---|---|---|---|---|
@@ -121,6 +121,21 @@ O mesmo vale para n = 5 e n = 7. É uma segunda pré-imagem estrutural, da mesma
 **WARN:** a ordem das chaves do JSON altera a raiz, porque falta canonicalização (JCS). Isso será tratado junto com o congelamento do esquema do evento.
 
 **Correção prevista:** promover o nó ímpar sem duplicá-lo (estilo RFC 6962), com um teste de regressão `[a,b,c] ≠ [a,b,c,c]`, e rodar o harness de novo.
+
+### 5.2 Correção e revalidação
+
+**Correção aplicada** (branch `dev`, commit `d45e2d0`): em níveis com número ímpar de nós, o último nó é **promovido sem duplicação** (estilo RFC 6962). Quando não há irmão, a prova de inclusão não ganha passo. Foi adicionado um teste de regressão que verifica `root([a,b,c]) ≠ root([a,b,c,c])` para n = 3, 5 e 7.
+
+| Execução | Ambiente | Testes unitários | FAIL | WARN | `average_us` |
+|---|---|---|---|---|---|
+| Antes (`92de13a`) | Notebook do autor (WSL Ubuntu) | 3/3 | 3 | 1 | 63,176 |
+| Depois (`<HASH>`) | Notebook do autor (WSL Ubuntu) | 4/4 | **0** | 1 | 81,871 |
+
+(LINHA DA IMAGEM AQUI)
+
+**Leitura:** o critério C3 passou a ser atendido e nenhum outro critério regrediu. A diferença em `average_us` vem de uma execução única e não serve como medida de desempenho; a comparação de custo fica para os benchmarks.
+
+**Pendente:** o WARN de canonicalização (C1) continua aberto e será tratado junto com o congelamento do esquema do evento (P0 #4).
 
 ## 6. Plano de ação
 1. Commitar `evidence-cc/` (chaincode + `merkle.js` + README) — resolve também RNF07.
